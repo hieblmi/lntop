@@ -259,19 +259,19 @@ func NewChannels(cfg *config.View, chans *models.Channels) *Channels {
 			channels.columns[i] = channelsColumn{
 				width: 15,
 				name:  fmt.Sprintf("%-15s", columns[i]),
-			sort: func(order models.Order) models.ChannelsSort {
-				return func(c1, c2 *netmodels.Channel) bool {
-					var a1, a2 string
-					if c1.Node != nil {
-						a1 = c1.Node.Alias
+				sort: func(order models.Order) models.ChannelsSort {
+					return func(c1, c2 *netmodels.Channel) bool {
+						var a1, a2 string
+						if c1.Node != nil {
+							a1 = c1.Node.Alias
+						}
+						if c2.Node != nil {
+							a2 = c2.Node.Alias
+						}
+						return models.StringSort(a1, a2, order)
 					}
-					if c2.Node != nil {
-						a2 = c2.Node.Alias
-					}
-					return models.StringSort(a1, a2, order)
-				}
-			},
-			display: func(c *netmodels.Channel, opts ...color.Option) string {
+				},
+				display: func(c *netmodels.Channel, opts ...color.Option) string {
 					aliasColor := color.White(opts...)
 					alias, forced := c.ShortAlias()
 					if forced {
@@ -690,7 +690,7 @@ func NewChannels(cfg *config.View, chans *models.Channels) *Channels {
 						return fmt.Sprintf("%10s", "")
 					}
 					result := printer.Sprintf("%10s", FormatAge(c.Age))
-					if cfg.Options.GetOption("AGE", "color") == "color" {
+					if cfg != nil && cfg.Options.GetOption("AGE", "color") == "color" {
 						return ColorizeAge(c.Age, result, opts...)
 					}
 					return color.White(opts...)(result)

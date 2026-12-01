@@ -155,24 +155,24 @@ func NewFwdingHist(cfg *config.View, hist *models.FwdingHist, channels *models.C
 	for i := range columns {
 		switch columns[i] {
 		case "ALIAS_IN":
-			fh.columns[i] = fwdinghistColumn{width: 30, name: fmt.Sprintf("%30s", columns[i]),
+			fh.columns[i] = fwdinghistColumn{width: 30, name: fmt.Sprintf("%-30s", columns[i]),
 				sort: func(order models.Order) models.FwdinghistSort {
 					return func(e1, e2 *netmodels.ForwardingEvent) bool {
 						return models.StringSort(e1.PeerAliasIn, e2.PeerAliasIn, order)
 					}
 				},
 				display: func(e *netmodels.ForwardingEvent, opts ...color.Option) string {
-					return color.White(opts...)(fmt.Sprintf("%30s", e.PeerAliasIn))
+					return color.White(opts...)(e.PeerAliasIn)
 				}}
 		case "ALIAS_OUT":
-			fh.columns[i] = fwdinghistColumn{width: 30, name: fmt.Sprintf("%30s", columns[i]),
+			fh.columns[i] = fwdinghistColumn{width: 30, name: fmt.Sprintf("%-30s", columns[i]),
 				sort: func(order models.Order) models.FwdinghistSort {
 					return func(e1, e2 *netmodels.ForwardingEvent) bool {
 						return models.StringSort(e1.PeerAliasOut, e2.PeerAliasOut, order)
 					}
 				},
 				display: func(e *netmodels.ForwardingEvent, opts ...color.Option) string {
-					return color.White(opts...)(fmt.Sprintf("%30s", e.PeerAliasOut))
+					return color.White(opts...)(e.PeerAliasOut)
 				}}
 		case "CHAN_ID_IN":
 			fh.columns[i] = fwdinghistColumn{width: 19, name: fmt.Sprintf("%19s", columns[i]),

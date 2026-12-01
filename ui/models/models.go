@@ -32,8 +32,11 @@ type Models struct {
 
 func New(app *app.App) *Models {
 	fwdingHist := FwdingHist{}
-	startTime := app.Config.Views.FwdingHist.Options.GetOption("START_TIME", "start_time")
-	maxNumEvents := app.Config.Views.FwdingHist.Options.GetOption("MAX_NUM_EVENTS", "max_num_events")
+	startTime, maxNumEvents := "-12h", "333"
+	if view := app.Config.Views.FwdingHist; view != nil {
+		startTime = view.Options.GetOption("START_TIME", "start_time")
+		maxNumEvents = view.Options.GetOption("MAX_NUM_EVENTS", "max_num_events")
+	}
 
 	if startTime != "" {
 		fwdingHist.StartTime = startTime

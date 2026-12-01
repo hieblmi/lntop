@@ -629,3 +629,24 @@ var ansiTestRE = regexp.MustCompile(`\x1b\[[0-9;]*m`)
 func stripANSI(s string) string {
 	return ansiTestRE.ReplaceAllString(s, "")
 }
+
+func TestStartupWithoutForwardingViewConfig(t *testing.T) {
+	for _, path := range []string{"", "../docker/lntop/home/initial-config-template.toml"} {
+		cfg := &config.Config{}
+		if path != "" {
+			var err error
+			cfg, err = config.Load(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		logger, err := logging.NewNopLogger()
+		if err != nil {
+			t.Fatal(err)
+		}
+		m := newModel(&app.App{Config: cfg, Logger: logger}, nil)
+		if history := m.models.FwdingHist; history.StartTime != "-12h" || history.MaxNumEvents != 333 {
+			t.Fatalf("config %q: unexpected forwarding defaults %q, %d", path, history.StartTime, history.MaxNumEvents)
+		}
+	}
+}
