@@ -566,8 +566,27 @@ func protoToTransaction(resp *lnrpc.Transaction) *models.Transaction {
 	}
 }
 
+// settledReceives translates live invoice shards into the same incoming circuit
+// keys used by the router stream. Historical invoice pages never enter the log.
+func settledReceives(invoice *lnrpc.Invoice) []*models.RoutingEvent {
+	var events []*models.RoutingEvent
+	for _, shard := range invoice.Htlcs {
+		if shard == nil || shard.State != lnrpc.InvoiceHTLCState_SETTLED || shard.ChanId == 0 {
+			continue
+		}
+		events = append(events, &models.RoutingEvent{
+			Direction: models.RoutingReceive, Status: models.RoutingStatusSettled,
+			IncomingChannelId: shard.ChanId, IncomingHtlcId: shard.HtlcIndex,
+			AmountMsat: shard.AmtMsat, AmountKnown: true,
+			LastUpdate: time.Unix(shard.ResolveTime, 0),
+		})
+	}
+	return events
+}
+
 func protoToRoutingEvent(resp *routerrpc.HtlcEvent) *models.RoutingEvent {
 	var status, direction int
+	var amountKnown bool
 	var incomingMsat, outgoingMsat uint64
 	var incomingTimelock, outgoingTimelock uint32
 	var amountMsat, feeMsat uint64
@@ -576,19 +595,21 @@ func protoToRoutingEvent(resp *routerrpc.HtlcEvent) *models.RoutingEvent {
 
 	if fe := resp.GetForwardEvent(); fe != nil {
 		status = models.RoutingStatusActive
-		incomingMsat = fe.Info.IncomingAmtMsat
-		outgoingMsat = fe.Info.OutgoingAmtMsat
-		incomingTimelock = fe.Info.IncomingTimelock
-		outgoingTimelock = fe.Info.OutgoingTimelock
+		amountKnown = fe.Info != nil
+		incomingMsat = fe.Info.GetIncomingAmtMsat()
+		outgoingMsat = fe.Info.GetOutgoingAmtMsat()
+		incomingTimelock = fe.Info.GetIncomingTimelock()
+		outgoingTimelock = fe.Info.GetOutgoingTimelock()
 	} else if ffe := resp.GetForwardFailEvent(); ffe != nil {
 		status = models.RoutingStatusFailed
 	} else if se := resp.GetSettleEvent(); se != nil {
 		status = models.RoutingStatusSettled
 	} else if lfe := resp.GetLinkFailEvent(); lfe != nil {
-		incomingMsat = lfe.Info.IncomingAmtMsat
-		outgoingMsat = lfe.Info.OutgoingAmtMsat
-		incomingTimelock = lfe.Info.IncomingTimelock
-		outgoingTimelock = lfe.Info.OutgoingTimelock
+		amountKnown = lfe.Info != nil
+		incomingMsat = lfe.Info.GetIncomingAmtMsat()
+		outgoingMsat = lfe.Info.GetOutgoingAmtMsat()
+		incomingTimelock = lfe.Info.GetIncomingTimelock()
+		outgoingTimelock = lfe.Info.GetOutgoingTimelock()
 		status = models.RoutingStatusLinkFailed
 		detail = lfe.WireFailure.String()
 		if s := lfe.FailureDetail.String(); s != "" {
@@ -599,6 +620,9 @@ func protoToRoutingEvent(resp *routerrpc.HtlcEvent) *models.RoutingEvent {
 			detail = fmt.Sprintf("%s %s", detail, firstLine)
 		}
 		failureCode = int32(lfe.WireFailure)
+	} else {
+		// Subscribed and final-resolution notifications have no route direction.
+		return nil
 	}
 
 	switch resp.EventType {
@@ -612,6 +636,8 @@ func protoToRoutingEvent(resp *routerrpc.HtlcEvent) *models.RoutingEvent {
 		direction = models.RoutingForward
 		amountMsat = outgoingMsat
 		feeMsat = incomingMsat - outgoingMsat
+	default:
+		return nil
 	}
 
 	return &models.RoutingEvent{
@@ -625,6 +651,7 @@ func protoToRoutingEvent(resp *routerrpc.HtlcEvent) *models.RoutingEvent {
 		IncomingTimelock:  incomingTimelock,
 		OutgoingTimelock:  outgoingTimelock,
 		AmountMsat:        amountMsat,
+		AmountKnown:       amountKnown,
 		FeeMsat:           feeMsat,
 		FailureCode:       failureCode,
 		FailureDetail:     detail,

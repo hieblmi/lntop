@@ -102,8 +102,10 @@ func (l Backend) SubscribeInvoice(ctx context.Context, channelInvoice chan *mode
 			return err
 		}
 
+		update := lookupInvoiceProtoToInvoice(invoice)
+		update.SettledReceives = settledReceives(invoice)
 		select {
-		case channelInvoice <- lookupInvoiceProtoToInvoice(invoice):
+		case channelInvoice <- update:
 		case <-ctx.Done():
 			return nil
 		}
@@ -242,8 +244,12 @@ func (l Backend) SubscribeRoutingEvents(ctx context.Context, channelEvents chan 
 			return err
 		}
 
+		routing := protoToRoutingEvent(event)
+		if routing == nil {
+			continue
+		}
 		select {
-		case channelEvents <- protoToRoutingEvent(event):
+		case channelEvents <- routing:
 		case <-ctx.Done():
 			return nil
 		}
