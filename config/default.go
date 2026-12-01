@@ -1,10 +1,12 @@
 package config
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/user"
-	"path"
+	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -12,15 +14,15 @@ func DefaultFileContent() string {
 	cfg := NewDefault()
 	return fmt.Sprintf(`
 [logger]
-type = "%[1]s"
-dest = "%[2]s"
+type = %[1]s
+dest = %[2]s
 
 [network]
-name = "%[3]s"
-type = "%[4]s"
-address = "%[5]s" # host:port format, e.g. "localhost:10009"
-cert = "%[6]s"
-macaroon = "%[7]s"
+name = %[3]s
+type = %[4]s
+address = %[5]s # host:port format, e.g. "localhost:10009"
+cert = %[6]s
+macaroon = %[7]s
 macaroon_timeout = %[8]d
 max_msg_recv_size = %[9]d
 conn_timeout = %[10]d
@@ -181,18 +183,25 @@ columns = [
 	"SWAP_HASH",   # associated swap hash, if any
 ]
 `,
-		cfg.Logger.Type,
-		cfg.Logger.Dest,
-		cfg.Network.Name,
-		cfg.Network.Type,
-		cfg.Network.Address,
-		cfg.Network.Cert,
-		cfg.Network.Macaroon,
+		quoteConfigString(cfg.Logger.Type),
+		quoteConfigString(cfg.Logger.Dest),
+		quoteConfigString(cfg.Network.Name),
+		quoteConfigString(cfg.Network.Type),
+		quoteConfigString(cfg.Network.Address),
+		quoteConfigString(cfg.Network.Cert),
+		quoteConfigString(cfg.Network.Macaroon),
 		cfg.Network.MacaroonTimeOut,
 		cfg.Network.MaxMsgRecvSize,
 		cfg.Network.ConnTimeout,
 		cfg.Network.PoolCapacity,
 	)
+}
+
+// JSON string escapes are also valid inside TOML basic strings.
+func quoteConfigString(value string) string {
+	quoted, _ := json.Marshal(value) // Marshaling a string cannot fail.
+	// TOML additionally disallows a literal DEL character.
+	return strings.ReplaceAll(string(quoted), "\x7f", "\\u007f")
 }
 
 func NewDefault() *Config {
@@ -203,16 +212,16 @@ func NewDefault() *Config {
 	}
 	certPath, present := os.LookupEnv("CERT_PATH")
 	if !present {
-		certPath = path.Join(usr.HomeDir, ".lnd/tls.cert")
+		certPath = filepath.Join(usr.HomeDir, ".lnd/tls.cert")
 	}
 	macaroonPath, present := os.LookupEnv("MACAROON_PATH")
 	if !present {
-		macaroonPath = path.Join(usr.HomeDir, ".lnd/data/chain/bitcoin/mainnet/readonly.macaroon")
+		macaroonPath = filepath.Join(usr.HomeDir, ".lnd/data/chain/bitcoin/mainnet/readonly.macaroon")
 	}
 	return &Config{
 		Logger: Logger{
 			Type: "production",
-			Dest: path.Join(usr.HomeDir, ".lntop/lntop.log"),
+			Dest: filepath.Join(usr.HomeDir, ".lntop/lntop.log"),
 		},
 		Network: Network{
 			Name:            "lnd",

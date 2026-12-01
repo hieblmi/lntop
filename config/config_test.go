@@ -48,3 +48,21 @@ func TestDefaultConfigFile(t *testing.T) {
 		t.Fatalf("log changed: %q, %v", data, err)
 	}
 }
+
+func TestGeneratedConfigPreservesWindowsPaths(t *testing.T) {
+	cert := `C:\Users\Renée\Lightning Node\tls.cert`
+	macaroon := `\\server\share\macaroons\readonly.macaroon`
+	t.Setenv("CERT_PATH", cert)
+	t.Setenv("MACAROON_PATH", macaroon)
+	name, err := defaultConfigFile(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Network.Cert != cert || cfg.Network.Macaroon != macaroon || cfg.Logger.Dest != NewDefault().Logger.Dest {
+		t.Fatalf("generated paths changed: cert %q, macaroon %q, log %q", cfg.Network.Cert, cfg.Network.Macaroon, cfg.Logger.Dest)
+	}
+}
