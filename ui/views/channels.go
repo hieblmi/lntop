@@ -336,24 +336,7 @@ func NewChannels(cfg *config.View, chans *models.Channels) *Channels {
 					}
 				},
 				display: func(c *netmodels.Channel, opts ...color.Option) string {
-					pct := float64(c.LocalBalance) / float64(c.Capacity)
-					filled := int(pct * 15)
-					var buf strings.Builder
-					for i := 0; i < 15; i++ {
-						if i < filled {
-							ratio := float64(i) / 15.0
-							if ratio < 0.5 {
-								buf.WriteString(gaugeGreenStyle.Render("\u2588"))
-							} else if ratio < 0.75 {
-								buf.WriteString(gaugeYellowStyle.Render("\u2588"))
-							} else {
-								buf.WriteString(gaugeRedStyle.Render("\u2588"))
-							}
-						} else {
-							buf.WriteString(gaugeEmptyStyle.Render("\u2591"))
-						}
-					}
-					return fmt.Sprintf("%s %2d%%", buf.String(), c.LocalBalance*100/c.Capacity)
+					return liquidityGauge(c.LocalBalance, c.Capacity, 14)
 				},
 			}
 		case "LOCAL":
