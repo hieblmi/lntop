@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/user"
 	"path"
+	"time"
 )
 
 func DefaultFileContent() string {
@@ -221,7 +222,7 @@ func NewDefault() *Config {
 			Macaroon:        macaroonPath,
 			MacaroonTimeOut: 60,
 			MaxMsgRecvSize:  52428800,
-			ConnTimeout:     1000000,
+			ConnTimeout:     int64(time.Minute),
 			PoolCapacity:    4,
 		},
 	}

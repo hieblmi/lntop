@@ -110,6 +110,10 @@ func (c *Channels) Update(newChannel *models.Channel) {
 	oldChannel.PendingHTLC = newChannel.PendingHTLC
 	oldChannel.BlocksTilMaturity = newChannel.BlocksTilMaturity
 
+	if newChannel.Node != nil {
+		oldChannel.Node = newChannel.Node
+	}
+
 	if newChannel.Age > 0 {
 		oldChannel.Age = newChannel.Age
 	}

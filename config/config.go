@@ -41,7 +41,7 @@ type Network struct {
 	MacaroonTimeOut int64   `toml:"macaroon_timeout"`
 	MacaroonIP      string  `toml:"macaroon_ip"`
 	MaxMsgRecvSize  int     `toml:"max_msg_recv_size"`
-	ConnTimeout     int     `toml:"conn_timeout"`
+	ConnTimeout     int64   `toml:"conn_timeout"`
 	PoolCapacity    int     `toml:"pool_capacity"`
 	Aliases         Aliases `toml:"aliases"`
 }

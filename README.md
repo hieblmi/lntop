@@ -372,7 +372,7 @@ macaroon = "/home/user/.lnd/data/chain/bitcoin/mainnet/readonly.macaroon"
 macaroon_timeout = 60
 macaroon_ip = ""
 max_msg_recv_size = 52428800
-conn_timeout = 1000000
+conn_timeout = 60000000000
 pool_capacity = 6
 ```
 
@@ -386,7 +386,7 @@ pool_capacity = 6
 | `macaroon_timeout` | Timeout constraint added to the macaroon, in seconds |
 | `macaroon_ip` | Optional IP-lock constraint for the macaroon |
 | `max_msg_recv_size` | Maximum gRPC receive message size, in bytes |
-| `conn_timeout` | gRPC connection-pool reuse timeout as a Go duration value in nanoseconds |
+| `conn_timeout` | gRPC connection-pool reuse timeout in nanoseconds. The default is 60 seconds. Older generated configs may specify 1000000 (1 millisecond) |
 | `pool_capacity` | gRPC connection-pool size. The LND backend enforces a minimum of 6 |
 
 ### Loop
