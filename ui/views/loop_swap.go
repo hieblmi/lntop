@@ -55,7 +55,7 @@ func (v *LoopSwap) Render(width, height int) string {
 	}
 
 	b.WriteString(renderFooter(width,
-		"F2", "Menu", "Enter", "Back", "F10", "Quit"))
+		"m", "Menu", "Enter", "Back", "q", "Quit"))
 	return b.String()
 }
 

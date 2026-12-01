@@ -137,7 +137,7 @@ func (c *Payments) Render(width, height int) string {
 	}
 
 	b.WriteString(renderFooter(width,
-		"F2", "Menu", "F9", "Settings", "F10", "Quit",
+		"m", "Menu", ",", "Settings", "q", "Quit",
 		fmt.Sprintf("  Payments: %d", c.payments.Len())))
 	return b.String()
 }

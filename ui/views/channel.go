@@ -79,7 +79,7 @@ func (c *Channel) Render(width, height int) string {
 	}
 
 	// Footer.
-	b.WriteString(renderFooter(width, "F2", "Menu", "Enter", "Channels", "c", "Refresh peer policies", "F9", "Settings", "F10", "Quit"))
+	b.WriteString(renderFooter(width, "m", "Menu", "Enter", "Channels", "c", "Refresh peer policies", ",", "Settings", "q", "Quit"))
 	return b.String()
 }
 

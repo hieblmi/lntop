@@ -463,10 +463,10 @@ func (t *LoopSwapsTable) Render(width, height int) string {
 	}
 
 	b.WriteString(renderFooter(width,
-		"F2", "Menu",
+		"m", "Menu",
 		"Tab", "Switch tab",
 		"Enter", "Detail",
-		"F10", "Quit",
+		"q", "Quit",
 		fmt.Sprintf("  Swaps: %d", t.swaps.Len())))
 	return b.String()
 }
@@ -721,9 +721,9 @@ func (t *LoopDepositsTable) Render(width, height int) string {
 	}
 
 	b.WriteString(renderFooter(width,
-		"F2", "Menu",
+		"m", "Menu",
 		"Tab", "Switch tab",
-		"F10", "Quit",
+		"q", "Quit",
 		fmt.Sprintf("  Deposits: %d", t.deposits.Len())))
 	return b.String()
 }

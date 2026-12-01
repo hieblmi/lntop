@@ -502,7 +502,7 @@ func (m *model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, tea.Quit
 	}
 
-	if msg.String() == "f9" {
+	if msg.String() == "f9" || (msg.String() == "," && !m.settingsOpen) {
 		m.beginSettingsEdit()
 		return m, tea.Batch(m.ensurePulseTick(), m.ensureLoopRefreshTick())
 	}
@@ -517,6 +517,16 @@ func (m *model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.beginSettingsEdit()
 			return m, m.ensurePulseTick()
 		}
+	}
+
+	if msg.Alt && msg.Type == tea.KeyRunes && len(msg.Runes) == 1 && msg.Runes[0] >= '1' && msg.Runes[0] <= '7' {
+		if view := m.views.Menu.ViewAt(int(msg.Runes[0] - '1')); view != "" {
+			m.activeView = view
+			m.views.Menu.SetCurrent(view)
+			m.menuOpen, m.inDetail = false, false
+			return m, tea.Batch(tea.ClearScreen, m.refreshVisibleLoopCmd(), m.ensurePulseTick())
+		}
+		return m, nil
 	}
 
 	// Menu toggle.
@@ -634,7 +644,7 @@ func (m *model) handleMenuKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.views.Menu.CursorUp()
 	case "down", "j":
 		m.views.Menu.CursorDown()
-	case "enter":
+	case "enter", "esc":
 		m.activeView = m.views.Menu.Current()
 		m.menuOpen = false
 		return m, tea.ClearScreen
@@ -644,7 +654,7 @@ func (m *model) handleMenuKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 func (m *model) handleDetailKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
-	case "enter":
+	case "enter", "esc", "backspace", "ctrl+h":
 		m.inDetail = false
 	case "up", "k":
 		switch m.activeView {
@@ -690,7 +700,7 @@ func (m *model) handleDetailKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 }
 
 func (m *model) handleTableKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-	pageSize := m.mainHeight() - 2
+	pageSize := max(1, m.mainHeight()-3)
 
 	if m.activeView == views.RECEIVED && msg.String() == "r" {
 		return m, m.loadReceivedCmd()
@@ -1046,7 +1056,8 @@ func (m *model) View() string {
 		contentStr := m.renderTable(m.currentTableView(), contentWidth, mainH)
 		mainContent = lipgloss.JoinHorizontal(lipgloss.Top, menuStr, contentStr)
 	} else {
-		mainContent = m.renderTable(m.activeView, renderW, mainH)
+		heading := views.DetailHeaderStyle.Render(m.views.Menu.Label(m.activeView))
+		mainContent = heading + "\n" + m.renderTable(m.activeView, renderW, mainH-1)
 	}
 
 	result := header + "\n\n" + summary + "\n" + mainContent

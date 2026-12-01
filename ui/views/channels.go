@@ -258,7 +258,7 @@ func (c *Channels) Render(width, height int) string {
 		b.WriteString(safeTruncRow(fmt.Sprintf("Alias filter: %s  (%d matches)  %s", c.Filter, len(items), hint), width))
 		return b.String()
 	}
-	b.WriteString(renderFooter(width, "F2", "Menu", "/", "Filter", "Enter", "Channel", "F9", "Settings", "F10", "Quit"))
+	b.WriteString(renderFooter(width, "m", "Menu", "/", "Filter", "Enter", "Channel", ",", "Settings", "q", "Quit"))
 	return b.String()
 }
 
