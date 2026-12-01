@@ -15,7 +15,6 @@ set -e -o pipefail
 if [[ -z "$MACAROON_FILE" || -z "$TLS_CERT_FILE" ]]; then
   if [[ -z "$LND_HOME" ]]; then
     export LND_HOME="$HOME/.lnd"
-    echo "warning: LND_HOME is not set, assuming '$LND_HOME'"
   fi
 fi
 
