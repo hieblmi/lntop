@@ -232,9 +232,11 @@ func TestStartupWaitsForCompletionTickBeforeEnteringApp(t *testing.T) {
 	m := &model{
 		startupActive:    true,
 		startupFinishing: true,
+		app:              &app.App{},
 		startupTasks:     map[string]bool{},
 		models: &uimodels.Models{
 			WalletBalance: &uimodels.WalletBalance{},
+			Received:      &uimodels.Received{},
 		},
 	}
 
@@ -308,6 +310,7 @@ func TestStartupTaskErrorRetriesInsteadOfCompleting(t *testing.T) {
 		logger:               logger,
 		models: &uimodels.Models{
 			WalletBalance: &uimodels.WalletBalance{},
+			Received:      &uimodels.Received{},
 		},
 	}
 
@@ -670,5 +673,20 @@ func TestChannelListSurvivesUnavailablePolicy(t *testing.T) {
 	msg := loadChannelsCmd(net, logger, 100, nil)().(channelsLoadedMsg)
 	if msg.err != nil || len(msg.channels) != 1 || msg.channels[0].ChannelPoint != "funding:0" {
 		t.Fatalf("channel snapshot lost on enrichment error: %+v", msg)
+	}
+}
+
+func TestReceivedPagesMergeWithLiveSettlements(t *testing.T) {
+	rec := &uimodels.Received{}
+	m := &model{app: &app.App{}, models: &uimodels.Models{Received: rec}}
+	live := &netmodels.Invoice{Settled: true, RHash: []byte{1}}
+	rec.AddPage([]*netmodels.Invoice{live})
+	_, cmd := m.Update(receivedLoadedMsg{invoices: []*netmodels.Invoice{{}}, next: 100})
+	if cmd == nil || m.receivedOffset != 100 || !m.receivedLoading {
+		t.Fatal("empty filtered page stopped pagination")
+	}
+	_, cmd = m.Update(receivedLoadedMsg{offset: 100, invoices: []*netmodels.Invoice{live, {Settled: true, RHash: []byte{2}}}})
+	if cmd != nil || rec.Len() != 2 || m.receivedLoading || rec.Status != "" {
+		t.Fatal("final page lost or duplicated a settlement")
 	}
 }

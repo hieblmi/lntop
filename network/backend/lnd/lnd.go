@@ -590,24 +590,33 @@ func (l Backend) GetInvoice(ctx context.Context, RHash string) (*models.Invoice,
 	return invoice, nil
 }
 
-func (l Backend) ListInvoices(ctx context.Context) ([]*models.Invoice, error) {
-	l.logger.Debug("List invoices...")
+// ListInvoicePage walks backwards from offset (zero starts at the newest invoice).
+func (l Backend) ListInvoicePage(ctx context.Context, offset uint64) ([]*models.Invoice, uint64, error) {
 	clt, err := l.Client(ctx)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	defer clt.Close() //nolint:errcheck
 
-	req := &lnrpc.ListInvoiceRequest{NumMaxInvoices: 0}
-	resp, err := clt.ListInvoices(ctx, req)
+	const pageSize = 100
+	resp, err := clt.ListInvoices(ctx, &lnrpc.ListInvoiceRequest{
+		Reversed: true, IndexOffset: offset, NumMaxInvoices: pageSize,
+	})
 	if err != nil {
-		return nil, errors.WithStack(err)
+		return nil, 0, errors.WithStack(err)
 	}
 	invoices := make([]*models.Invoice, len(resp.Invoices))
-	for i := range resp.Invoices {
-		invoices[i] = lookupInvoiceProtoToInvoice(resp.Invoices[i])
+	for i, invoice := range resp.Invoices {
+		invoices[i] = lookupInvoiceProtoToInvoice(invoice)
 	}
-	return invoices, nil
+	var next uint64
+	if len(invoices) == pageSize {
+		next = resp.FirstIndexOffset
+		if next == 0 || (offset != 0 && next >= offset) {
+			return nil, 0, errors.New("invoice history cursor did not advance")
+		}
+	}
+	return invoices, next, nil
 }
 
 func (l Backend) ListPayments(ctx context.Context) ([]*models.Payment, error) {

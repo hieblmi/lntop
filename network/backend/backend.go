@@ -32,7 +32,7 @@ type Backend interface {
 
 	GetInvoice(context.Context, string) (*models.Invoice, error)
 
-	ListInvoices(context.Context) ([]*models.Invoice, error)
+	ListInvoicePage(context.Context, uint64) ([]*models.Invoice, uint64, error)
 
 	ListPayments(context.Context) ([]*models.Payment, error)
 

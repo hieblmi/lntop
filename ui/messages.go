@@ -47,8 +47,10 @@ type channelsLoadedMsg struct {
 }
 
 type receivedLoadedMsg struct {
-	invoices []*netmodels.Invoice
-	err      error
+	offset, next uint64
+	startDate    int64
+	invoices     []*netmodels.Invoice
+	err          error
 }
 
 type paymentsLoadedMsg struct {
