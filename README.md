@@ -228,7 +228,7 @@ The routing view displays live HTLC routing events from LND. Events can be:
 - `failed`: payment failed at a downstream node
 - `linkfail`: payment failed at this node
 
-Routing events are not persisted by LND for this view. The view starts empty
+Routing events are not persisted by LND for this view. The view retains up to 512 events by last update, independently of the selected column sort. The view starts empty
 when `lntop` starts and the in-memory routing log is lost when you exit.
 
 Configure it with `[views.routing]`:

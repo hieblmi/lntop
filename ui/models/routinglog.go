@@ -1,6 +1,7 @@
 package models
 
 import (
+	"slices"
 	"sort"
 
 	netmodels "github.com/hieblmi/lntop/network/models"
@@ -46,7 +47,16 @@ func (r *RoutingLog) Upsert(event *netmodels.RoutingEvent) {
 	}
 	if !found {
 		if len(r.Log) == MaxRoutingEvents {
-			r.Log = r.Log[1:]
+			oldest := 0
+			for i, entry := range r.Log {
+				if entry.LastUpdate.Before(r.Log[oldest].LastUpdate) {
+					oldest = i
+				}
+			}
+			if event.LastUpdate.Before(r.Log[oldest].LastUpdate) {
+				return
+			}
+			r.Log = slices.Delete(r.Log, oldest, oldest+1)
 		}
 		r.Log = append(r.Log, event)
 	}
