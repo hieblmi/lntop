@@ -166,7 +166,10 @@ lntop
 | `d` | Sort the active column descending |
 | `Enter` | Open/close details for channels, transactions, and payments |
 | `c` | On channels, load disabled-channel counts for the selected peer |
-| `F9` | Open runtime data settings |
+| `Alt+1` through `Alt+7` | Jump to a numbered menu view. Loop is number 7 when enabled. |
+| `Esc` in menu | Open the highlighted view |
+| `Esc`, `Backspace` in details | Return to the table |
+| `F9`, `,` | Open runtime data settings |
 | `/`, `w` | Open runtime settings from the forwarding-history view |
 | `Esc` | Cancel the runtime settings modal |
 | `F10`, `q`, `Ctrl-C` | Quit |

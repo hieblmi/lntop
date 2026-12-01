@@ -14,16 +14,16 @@ type menuItem struct {
 }
 
 var baseMenuItems = []menuItem{
-	{"CHANNEL", CHANNELS},
-	{"TRANSAC", TRANSACTIONS},
-	{"ROUTING", ROUTING},
-	{"FWDINGHISTORY", FWDINGHIST},
-	{"RECEIVED", RECEIVED},
-	{"PAYMENTS", PAYMENTS},
+	{"Channels", CHANNELS},
+	{"Transactions", TRANSACTIONS},
+	{"Routing", ROUTING},
+	{"Forwarding History", FWDINGHIST},
+	{"Received", RECEIVED},
+	{"Payments", PAYMENTS},
 }
 
 var menuItemsWithLoop = append(append([]menuItem(nil), baseMenuItems...),
-	menuItem{"LOOP", LOOP})
+	menuItem{"Loop", LOOP})
 
 var (
 	menuBorderStyle = lipgloss.NewStyle().
@@ -51,6 +51,22 @@ type Menu struct {
 func (m *Menu) Current() string {
 	if m.Cursor >= 0 && m.Cursor < len(m.items) {
 		return m.items[m.Cursor].viewName
+	}
+	return ""
+}
+
+func (m *Menu) ViewAt(index int) string {
+	if index < 0 || index >= len(m.items) {
+		return ""
+	}
+	return m.items[index].viewName
+}
+
+func (m *Menu) Label(viewName string) string {
+	for _, item := range m.items {
+		if item.viewName == viewName {
+			return item.label
+		}
 	}
 	return ""
 }
@@ -92,7 +108,7 @@ func (m *Menu) Render(width, height int) string {
 	b.WriteString("\n")
 
 	for i, item := range m.items {
-		line := ansi.Truncate(fmt.Sprintf("%-*s", innerW, item.label), innerW, "")
+		line := ansi.Truncate(fmt.Sprintf("%d %s", i+1, item.label), innerW, "")
 		line = padRight(line, innerW)
 		if i == m.Cursor {
 			b.WriteString(menuActiveStyle.Render(line))

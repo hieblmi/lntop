@@ -48,7 +48,7 @@ func (c *Payment) Render(width, height int) string {
 		b.WriteString("\n")
 	}
 
-	b.WriteString(renderFooter(width, "F2", "Menu", "Enter", "Payments", "F9", "Settings", "F10", "Quit"))
+	b.WriteString(renderFooter(width, "m", "Menu", "Enter", "Payments", ",", "Settings", "q", "Quit"))
 	return b.String()
 }
 

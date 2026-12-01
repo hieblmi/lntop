@@ -137,7 +137,7 @@ func (c *FwdingHist) Render(width, height int) string {
 	}
 
 	b.WriteString(renderFooter(width,
-		"F2", "Menu", "W", "Settings", "F9", "Settings", "F10", "Quit",
+		"m", "Menu", "w", "Settings", "q", "Quit",
 		fmt.Sprintf("  Total: %d", c.fwdinghist.Len())))
 	return b.String()
 }

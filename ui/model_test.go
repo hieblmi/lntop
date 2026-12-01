@@ -735,3 +735,29 @@ func TestChannelFilterSelectsUnderlyingPeer(t *testing.T) {
 		t.Fatal("filter was not cleared")
 	}
 }
+
+func TestNavigationWithoutFunctionKeys(t *testing.T) {
+	logger, _ := logging.NewNopLogger()
+	m := newModel(&app.App{Config: &config.Config{}, Logger: logger}, nil)
+	m.handleKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("3"), Alt: true})
+	if m.activeView != views.ROUTING {
+		t.Fatal("direct routing shortcut failed")
+	}
+	m.handleKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("7"), Alt: true})
+	if m.activeView != views.ROUTING {
+		t.Fatal("disabled Loop view opened")
+	}
+	m.handleKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("m")})
+	m.handleKey(tea.KeyMsg{Type: tea.KeyDown})
+	m.handleKey(tea.KeyMsg{Type: tea.KeyEsc})
+	if m.menuOpen || m.activeView != views.FWDINGHIST {
+		t.Fatal("escape did not open preview")
+	}
+	for _, key := range []tea.KeyType{tea.KeyEsc, tea.KeyBackspace} {
+		m.inDetail = true
+		m.handleKey(tea.KeyMsg{Type: key})
+		if m.inDetail {
+			t.Fatal("detail remained open")
+		}
+	}
+}
