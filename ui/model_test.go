@@ -690,3 +690,27 @@ func TestReceivedPagesMergeWithLiveSettlements(t *testing.T) {
 		t.Fatal("final page lost or duplicated a settlement")
 	}
 }
+
+func TestPeerLookupFeedbackInDetail(t *testing.T) {
+	logger, _ := logging.NewNopLogger()
+	m := newModel(&app.App{Config: &config.Config{}, Logger: logger}, nil)
+	m.models.Channels.Add(&netmodels.Channel{ChannelPoint: "funding:1", RemotePubKey: "peer"})
+	m.models.Channels.SetCurrent(0)
+	m.inDetail = true
+	_, cmd := m.handleDetailKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("C")})
+	if cmd == nil || !strings.Contains(m.views.Channel.LookupStatus, "Loading") {
+		t.Fatal("missing lookup feedback")
+	}
+	m.Update(currentNodeLoadedMsg{pubkey: "peer", err: errors.New("timeout")})
+	if !strings.Contains(m.views.Channel.Render(100, 30), "timeout") {
+		t.Fatal("RPC error was hidden")
+	}
+	m.Update(currentNodeLoadedMsg{pubkey: "peer", node: &netmodels.Node{PubKey: "peer"}})
+	if !strings.Contains(m.views.Channel.Render(100, 30), "No advertised channels") {
+		t.Fatal("zero channel count was hidden")
+	}
+	m.handleKey(tea.KeyMsg{Type: tea.KeyF2})
+	if m.inDetail || !m.menuOpen {
+		t.Fatal("menu hidden behind detail view")
+	}
+}
