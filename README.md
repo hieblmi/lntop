@@ -228,6 +228,8 @@ The routing view displays live HTLC routing events from LND. Events can be:
 - `failed`: payment failed at a downstream node
 - `linkfail`: payment failed at this node
 
+Live invoice settlements supply each received HTLC's amount. An em dash marks an amount that LND has not supplied.
+
 Routing events are not persisted by LND for this view. The view retains up to 512 events by last update, independently of the selected column sort. The view starts empty
 when `lntop` starts and the in-memory routing log is lost when you exit.
 

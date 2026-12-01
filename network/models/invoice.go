@@ -46,6 +46,8 @@ type Invoice struct {
 	Private bool
 	// Kind indicates whether this was a regular invoice or a keysend (spontaneous) payment.
 	Kind ReceivedKind
+	// SettledReceives is populated only on live invoice updates.
+	SettledReceives []*RoutingEvent
 }
 
 func (m Invoice) GetRHash() string {

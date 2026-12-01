@@ -40,6 +40,14 @@ func (p *PubSub) invoices(ctx context.Context, sub chan *events.Event) {
 				logging.Object("invoice", invoice),
 			)
 
+			for _, receive := range invoice.SettledReceives {
+				select {
+				case sub <- events.NewWithData(events.RoutingEventUpdated, receive):
+				case <-ctx.Done():
+					return
+				}
+			}
+			invoice.SettledReceives = nil
 			var event *events.Event
 			if invoice.Settled {
 				event = events.NewWithData(events.InvoiceSettled, invoice)
@@ -102,12 +110,13 @@ func (p *PubSub) routingUpdates(ctx context.Context, sub chan *events.Event) {
 		defer p.wg.Done()
 		for hu := range routingUpdates {
 			p.logger.Debug("receive htlcUpdate")
-			if !hu.IsEmpty() {
-				select {
-				case sub <- events.NewWithData(events.RoutingEventUpdated, hu):
-				case <-ctx.Done():
-					return
-				}
+			if hu == nil {
+				continue
+			}
+			select {
+			case sub <- events.NewWithData(events.RoutingEventUpdated, hu):
+			case <-ctx.Done():
+				return
 			}
 		}
 	}()

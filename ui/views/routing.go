@@ -307,6 +307,9 @@ func NewRouting(cfg *config.View, routingEvents *models.RoutingLog, channels *mo
 					}
 				},
 				display: func(c *netmodels.RoutingEvent, opts ...color.Option) string {
+					if !c.AmountKnown {
+						return fmt.Sprintf("%12s", "—")
+					}
 					return color.Yellow(opts...)(printer.Sprintf("%12d", c.AmountMsat/1000))
 				}}
 		case "FEE":

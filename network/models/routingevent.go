@@ -28,27 +28,33 @@ type RoutingEvent struct {
 	IncomingTimelock  uint32
 	OutgoingTimelock  uint32
 	AmountMsat        uint64
+	AmountKnown       bool
 	FeeMsat           uint64
 	FailureCode       int32
 	FailureDetail     string
 }
 
 func (u *RoutingEvent) Equals(other *RoutingEvent) bool {
-	return u.IncomingChannelId == other.IncomingChannelId &&
+	if u.Direction == RoutingReceive && other.Direction == RoutingReceive {
+		return u.IncomingChannelId == other.IncomingChannelId && u.IncomingHtlcId == other.IncomingHtlcId
+	}
+	return u.Direction == other.Direction && u.IncomingChannelId == other.IncomingChannelId &&
 		u.IncomingHtlcId == other.IncomingHtlcId &&
 		u.OutgoingChannelId == other.OutgoingChannelId &&
 		u.OutgoingHtlcId == other.OutgoingHtlcId
 }
 
 func (u *RoutingEvent) Update(newer *RoutingEvent) {
+	if newer.AmountKnown {
+		u.AmountMsat = newer.AmountMsat
+		u.FeeMsat = newer.FeeMsat
+		u.AmountKnown = true
+	}
+	if newer.LastUpdate.Before(u.LastUpdate) {
+		return
+	}
 	u.LastUpdate = newer.LastUpdate
 	u.Status = newer.Status
 	u.FailureCode = newer.FailureCode
 	u.FailureDetail = newer.FailureDetail
-}
-
-func (u *RoutingEvent) IsEmpty() bool {
-	return u.OutgoingChannelId == 0 &&
-		u.FeeMsat == 0 &&
-		u.AmountMsat == 0
 }
