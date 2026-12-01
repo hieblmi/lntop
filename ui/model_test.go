@@ -1,7 +1,10 @@
 package ui
 
 import (
+	"context"
 	"errors"
+	"github.com/hieblmi/lntop/network/backend/mock"
+	"github.com/hieblmi/lntop/network/options"
 	"regexp"
 	"strings"
 	"testing"
@@ -648,5 +651,24 @@ func TestStartupWithoutForwardingViewConfig(t *testing.T) {
 		if history := m.models.FwdingHist; history.StartTime != "-12h" || history.MaxNumEvents != 333 {
 			t.Fatalf("config %q: unexpected forwarding defaults %q, %d", path, history.StartTime, history.MaxNumEvents)
 		}
+	}
+}
+
+type unavailableChannelPolicy struct{ *mock.Backend }
+
+func (b unavailableChannelPolicy) ListChannels(context.Context, ...options.Channel) ([]*netmodels.Channel, error) {
+	return []*netmodels.Channel{{ID: 1, ChannelPoint: "funding:0", RemotePubKey: "peer"}}, nil
+}
+
+func (b unavailableChannelPolicy) GetChannelInfo(context.Context, *netmodels.Channel) error {
+	return context.DeadlineExceeded
+}
+
+func TestChannelListSurvivesUnavailablePolicy(t *testing.T) {
+	logger, _ := logging.NewNopLogger()
+	net := &network.Network{Backend: unavailableChannelPolicy{mock.New(&config.Network{})}}
+	msg := loadChannelsCmd(net, logger, 100, nil)().(channelsLoadedMsg)
+	if msg.err != nil || len(msg.channels) != 1 || msg.channels[0].ChannelPoint != "funding:0" {
+		t.Fatalf("channel snapshot lost on enrichment error: %+v", msg)
 	}
 }

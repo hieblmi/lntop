@@ -1167,6 +1167,7 @@ func (m *model) channelSnapshot() map[string]channelSnapshot {
 	snapshot := make(map[string]channelSnapshot, m.models.Channels.Len())
 	for _, ch := range m.models.Channels.List() {
 		snapshot[ch.ChannelPoint] = channelSnapshot{
+			hasNode:         ch.Node != nil,
 			updatesCount:    ch.UpdatesCount,
 			hasLastUpdate:   ch.LastUpdate != nil,
 			hasLocalPolicy:  ch.LocalPolicy != nil,

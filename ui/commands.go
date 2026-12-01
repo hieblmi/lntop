@@ -13,6 +13,7 @@ import (
 )
 
 type channelSnapshot struct {
+	hasNode         bool
 	updatesCount    uint64
 	hasLastUpdate   bool
 	hasLocalPolicy  bool
@@ -190,15 +191,16 @@ func loadChannelsCmd(net *network.Network, logger logging.Logger, blockHeight ui
 			snap, ok := snapshot[channels[i].ChannelPoint]
 			needsInfo := !ok || snap.updatesCount < channels[i].UpdatesCount ||
 				!snap.hasLastUpdate || !snap.hasLocalPolicy || !snap.hasRemotePolicy
-			if !needsInfo {
+			if ctx.Err() != nil {
 				continue
 			}
-
-			if err := net.GetChannelInfo(ctx, channels[i]); err != nil {
-				return channelsLoadedMsg{err: err}
+			if needsInfo {
+				if err := net.GetChannelInfo(ctx, channels[i]); err != nil {
+					logger.Debug("channel policy unavailable", logging.Error(err))
+				}
 			}
 
-			if channels[i].Node == nil {
+			if !snap.hasNode && ctx.Err() == nil {
 				node, err := net.GetNode(ctx, channels[i].RemotePubKey, false)
 				if err != nil {
 					logger.Debug("loadChannelsCmd: cannot find Node", logging.String("pubkey", channels[i].RemotePubKey))

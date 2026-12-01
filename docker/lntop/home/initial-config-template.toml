@@ -10,5 +10,5 @@ cert = "/root/aux/tls.cert"
 macaroon = "/root/aux/readonly.macaroon"
 macaroon_timeout = 60
 max_msg_recv_size = 52428800
-conn_timeout = 1000000
+conn_timeout = 60000000000
 pool_capacity = 3

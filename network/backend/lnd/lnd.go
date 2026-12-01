@@ -411,11 +411,8 @@ func (l Backend) GetChannelInfo(ctx context.Context, channel *models.Channel) er
 	channel.LocalPolicy = protoToRoutingPolicy(resp.Node1Policy)
 	channel.RemotePolicy = protoToRoutingPolicy(resp.Node2Policy)
 
-	info, err := clt.GetInfo(ctx, &lnrpc.GetInfoRequest{})
-	if err != nil {
-		return errors.WithStack(err)
-	}
-	if info != nil && resp.Node1Pub != info.IdentityPubkey {
+	// ListChannels already identifies the other endpoint of our channel.
+	if resp.Node1Pub == channel.RemotePubKey {
 		channel.LocalPolicy, channel.RemotePolicy = channel.RemotePolicy, channel.LocalPolicy
 	}
 
@@ -437,6 +434,9 @@ func (l Backend) GetNode(ctx context.Context, pubkey string, includeChannels boo
 		return nil, errors.WithStack(err)
 	}
 	result := nodeProtoToNode(resp)
+	if result == nil {
+		return nil, errors.New("node missing from GetNodeInfo response")
+	}
 	if forcedAlias, ok := l.cfg.Aliases[result.PubKey]; ok {
 		result.ForcedAlias = forcedAlias
 	}
@@ -504,7 +504,7 @@ func (l Backend) GetForwardingHistory(ctx context.Context, startTime string, max
 				events[i].PeerAliasIn = val
 			} else {
 				events[i].PeerAliasIn, err = getPeerAlias(event.ChanIdIn)
-				if err != nil {
+				if err == nil {
 					cache[event.ChanIdIn] = events[i].PeerAliasIn
 				}
 			}
@@ -513,7 +513,7 @@ func (l Backend) GetForwardingHistory(ctx context.Context, startTime string, max
 				events[i].PeerAliasOut = val
 			} else {
 				events[i].PeerAliasOut, err = getPeerAlias(event.ChanIdOut)
-				if err != nil {
+				if err == nil {
 					cache[event.ChanIdOut] = events[i].PeerAliasOut
 				}
 			}
