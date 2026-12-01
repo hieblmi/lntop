@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -64,5 +65,36 @@ func TestGeneratedConfigPreservesWindowsPaths(t *testing.T) {
 	}
 	if cfg.Network.Cert != cert || cfg.Network.Macaroon != macaroon || cfg.Logger.Dest != NewDefault().Logger.Dest {
 		t.Fatalf("generated paths changed: cert %q, macaroon %q, log %q", cfg.Network.Cert, cfg.Network.Macaroon, cfg.Logger.Dest)
+	}
+}
+
+func TestInitialMacaroonPathPrecedence(t *testing.T) {
+	t.Setenv("MACAROON_PATH", "")
+	if err := os.Unsetenv("MACAROON_PATH"); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("LNCLI_MACAROONPATH", "")
+	t.Setenv("LNCLI_NETWORK", "SIGNET")
+	if got := NewDefault().Network.Macaroon; !strings.HasSuffix(got, filepath.Join("bitcoin", "signet", "readonly.macaroon")) {
+		t.Fatal(got)
+	}
+	dir := t.TempDir()
+	if _, err := defaultConfigFile(dir); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("LNCLI_NETWORK", "bogus")
+	if _, err := defaultConfigFile(t.TempDir()); err == nil {
+		t.Fatal("accepted invalid network")
+	}
+	if _, err := defaultConfigFile(dir); err != nil {
+		t.Fatal("existing config affected by environment", err)
+	}
+	t.Setenv("LNCLI_MACAROONPATH", "lncli.macaroon")
+	if got := NewDefault().Network.Macaroon; got != "lncli.macaroon" {
+		t.Fatal(got)
+	}
+	t.Setenv("MACAROON_PATH", "lntop.macaroon")
+	if got := NewDefault().Network.Macaroon; got != "lntop.macaroon" {
+		t.Fatal(got)
 	}
 }
