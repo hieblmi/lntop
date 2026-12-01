@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -456,6 +457,45 @@ func (m *model) handleEvent(e *events.Event) tea.Cmd {
 }
 
 func (m *model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	if !m.menuOpen && !m.inDetail && !m.settingsOpen && m.activeView == views.CHANNELS && m.views != nil && m.views.Channels != nil {
+		ch := m.views.Channels
+		if ch.EditingFilter && msg.String() != "ctrl+c" && msg.String() != "f10" {
+			switch msg.String() {
+			case "enter":
+				ch.EditingFilter = false
+			case "esc":
+				ch.SetFilter("")
+				ch.EditingFilter = false
+			case "backspace", "ctrl+h":
+				runes := []rune(ch.Filter)
+				if len(runes) > 0 {
+					ch.SetFilter(string(runes[:len(runes)-1]))
+				}
+			default:
+				if msg.Type == tea.KeyRunes || msg.Type == tea.KeySpace {
+					input := strings.Map(func(r rune) rune {
+						if unicode.IsPrint(r) {
+							return r
+						}
+						return -1
+					}, string(msg.Runes))
+					if msg.Type == tea.KeySpace {
+						input = " "
+					}
+					ch.SetFilter(ch.Filter + input)
+				}
+			}
+			return m, nil
+		}
+		switch msg.String() {
+		case "/":
+			ch.EditingFilter = true
+			return m, nil
+		case "esc":
+			ch.SetFilter("")
+			return m, nil
+		}
+	}
 	// Quit keys.
 	switch msg.String() {
 	case "ctrl+c", "f10", "q":
