@@ -325,14 +325,25 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case currentNodeLoadedMsg:
 		m.currentNodeLoading = false
-		if msg.err != nil {
-			m.logger.Error("refresh current node failed", logging.Error(msg.err))
+		cur := m.models.Channels.Current()
+		if cur == nil || !m.inDetail || m.activeView != views.CHANNELS {
 			return m, nil
 		}
-		cur := m.models.Channels.Current()
-		if cur != nil && cur.RemotePubKey == msg.pubkey {
-			m.models.ApplyCurrentNode(msg.node)
+		if cur.RemotePubKey != msg.pubkey {
+			// A different peer was selected while this lookup was in flight.
+			return m, m.loadCurrentNodeCmd(cur.RemotePubKey)
 		}
+		if msg.err != nil {
+			m.logger.Error("refresh current node failed", logging.Error(msg.err))
+			m.views.Channel.LookupStatus = "Peer lookup failed: " + msg.err.Error()
+			return m, nil
+		}
+		if msg.node == nil || msg.node.PubKey != msg.pubkey {
+			m.views.Channel.LookupStatus = "Peer information unavailable"
+			return m, nil
+		}
+		m.models.ApplyCurrentNode(msg.node)
+		m.views.Channel.LookupStatus = "Peer policy counts refreshed"
 		return m, nil
 
 	case loopInfoLoadedMsg:
@@ -477,6 +488,7 @@ func (m *model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.menuOpen = false
 		} else {
 			m.views.Menu.SetCurrent(m.activeView)
+			m.inDetail = false
 			m.menuOpen = true
 		}
 		return m, tea.Batch(
@@ -626,7 +638,7 @@ func (m *model) handleDetailKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		if m.activeView == views.LOOP {
 			m.views.LoopSwap.ScrollHome()
 		}
-	case "c":
+	case "c", "C":
 		if m.activeView == views.CHANNELS {
 			cur := m.models.Channels.Current()
 			if cur != nil {
@@ -699,10 +711,9 @@ func (m *model) handleTableKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.sort(models.Asc)
 	case "d":
 		m.sort(models.Desc)
-	case "c":
+	case "c", "C":
 		if m.activeView == views.CHANNELS {
-			idx := m.views.Channels.Index()
-			m.models.Channels.SetCurrent(idx)
+			m.onEnter()
 			cur := m.models.Channels.Current()
 			if cur != nil {
 				return m, m.loadCurrentNodeCmd(cur.RemotePubKey)
@@ -888,6 +899,9 @@ func (m *model) onEnter() {
 	case views.CHANNELS:
 		idx := m.views.Channels.Index()
 		m.models.Channels.SetCurrent(idx)
+		if m.models.Channels.Current() == nil {
+			return
+		}
 		m.views.Channel.Offset = 0
 		m.inDetail = true
 	case views.TRANSACTIONS:
@@ -1167,7 +1181,12 @@ func (m *model) loadChannelsCmd() tea.Cmd {
 }
 
 func (m *model) loadCurrentNodeCmd(pubkey string) tea.Cmd {
-	if pubkey == "" || m.currentNodeLoading {
+	if pubkey == "" {
+		m.views.Channel.LookupStatus = "Peer information unavailable"
+		return nil
+	}
+	m.views.Channel.LookupStatus = "Loading peer policy counts…"
+	if m.currentNodeLoading {
 		return nil
 	}
 	m.currentNodeLoading = true

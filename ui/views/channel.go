@@ -19,8 +19,9 @@ var detailLabelStyle = lipgloss.NewStyle().
 	Foreground(lipgloss.Color("#6366f1"))
 
 type Channel struct {
-	channels *models.Channels
-	Offset   int
+	LookupStatus string
+	channels     *models.Channels
+	Offset       int
 }
 
 func (c *Channel) Name() string { return CHANNEL }
@@ -45,7 +46,11 @@ func (c *Channel) Render(width, height int) string {
 	var b strings.Builder
 
 	// Header.
-	b.WriteString(DetailHeaderStyle.Width(width).Render("Channel"))
+	heading := "Channel"
+	if c.LookupStatus != "" {
+		heading += "  " + c.LookupStatus
+	}
+	b.WriteString(DetailHeaderStyle.Width(width).Render(safeTruncRow(heading, width)))
 	b.WriteString("\n")
 
 	// Build content lines.
@@ -74,7 +79,7 @@ func (c *Channel) Render(width, height int) string {
 	}
 
 	// Footer.
-	b.WriteString(renderFooter(width, "F2", "Menu", "Enter", "Channels", "C", "Get disabled", "F9", "Settings", "F10", "Quit"))
+	b.WriteString(renderFooter(width, "F2", "Menu", "Enter", "Channels", "c", "Refresh peer policies", "F9", "Settings", "F10", "Quit"))
 	return b.String()
 }
 
@@ -108,21 +113,21 @@ func (c *Channel) buildContent() []string {
 		add("%s %s", detailLabelStyle.Render("          Alias:"), alias)
 		add("%s %s", detailLabelStyle.Render(" Total Capacity:"), formatAmount(channel.Node.TotalCapacity))
 		add("%s %d", detailLabelStyle.Render(" Total Channels:"), channel.Node.NumChannels)
+	}
 
-		if c.channels.CurrentNode != nil && c.channels.CurrentNode.PubKey == channel.RemotePubKey {
-			disabledOut, disabledIn := 0, 0
-			for _, ch := range c.channels.CurrentNode.Channels {
-				if ch.LocalPolicy != nil && ch.LocalPolicy.Disabled {
-					disabledOut++
-				}
-				if ch.RemotePolicy != nil && ch.RemotePolicy.Disabled {
-					disabledIn++
-				}
+	if c.channels.CurrentNode != nil && c.channels.CurrentNode.PubKey == channel.RemotePubKey {
+		disabledOut, disabledIn := 0, 0
+		for _, ch := range c.channels.CurrentNode.Channels {
+			if ch.LocalPolicy != nil && ch.LocalPolicy.Disabled {
+				disabledOut++
 			}
-			add("")
-			add(" %s %s", detailLabelStyle.Render("Disabled from node:"), formatDisabledCount(disabledOut, channel.Node.NumChannels))
-			add(" %s %s", detailLabelStyle.Render("Disabled to node:  "), formatDisabledCount(disabledIn, channel.Node.NumChannels))
+			if ch.RemotePolicy != nil && ch.RemotePolicy.Disabled {
+				disabledIn++
+			}
 		}
+		add("")
+		add(" %s %s", detailLabelStyle.Render("Disabled from node:"), formatDisabledCount(disabledOut, c.channels.CurrentNode.NumChannels))
+		add(" %s %s", detailLabelStyle.Render("Disabled to node:  "), formatDisabledCount(disabledIn, c.channels.CurrentNode.NumChannels))
 	}
 
 	if channel.LocalPolicy != nil {
@@ -199,7 +204,10 @@ func formatAmount(amt int64) string {
 }
 
 func formatDisabledCount(cnt int, total uint32) string {
-	perc := uint32(cnt) * 100 / total
+	if total == 0 {
+		return "No advertised channels"
+	}
+	perc := uint64(cnt) * 100 / uint64(total)
 	disabledStr := ""
 	if perc >= 25 && perc < 50 {
 		disabledStr = color.Yellow(color.Bold)(fmt.Sprintf("%4d", cnt))
