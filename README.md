@@ -235,8 +235,20 @@ The routing view displays live HTLC routing events from LND. Events can be:
 
 Live invoice settlements supply each received HTLC's amount. An em dash marks an amount that LND has not supplied.
 
-Routing events are not persisted by LND for this view. The view retains up to 512 events by last update, independently of the selected column sort. The view starts empty
-when `lntop` starts and the in-memory routing log is lost when you exit.
+The Routing table keeps up to 512 events in memory and starts empty each session.
+To retain the live event stream across restarts, set a JSON Lines output path:
+
+```toml
+[routing_log]
+path = "/home/user/.lntop/routing.jsonl"
+max_size_mb = 1
+```
+
+The dashboard and `lntop pubsub` both record updates, including failed attempts.
+Each line contains the UTC time, event status, direction, and channel and HTLC IDs.
+Amounts and forward fees are in millisatoshis when available. The file rotates at
+the configured size and retains one backup. Use one writer per path and
+`tail -F /home/user/.lntop/routing.jsonl` to follow it.
 
 Configure it with `[views.routing]`:
 

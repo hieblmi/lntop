@@ -11,10 +11,11 @@ import (
 )
 
 type Config struct {
-	Logger  Logger  `toml:"logger"`
-	Network Network `toml:"network"`
-	Loop    *Loop   `toml:"loop"`
-	Views   Views   `toml:"views"`
+	RoutingLog RoutingLog `toml:"routing_log"`
+	Logger     Logger     `toml:"logger"`
+	Network    Network    `toml:"network"`
+	Loop       *Loop      `toml:"loop"`
+	Views      Views      `toml:"views"`
 }
 
 // Loop holds the configuration for an optional loopd backend. When nil or when
@@ -26,6 +27,11 @@ type Loop struct {
 	Macaroon        string `toml:"macaroon"`
 	MacaroonTimeOut int64  `toml:"macaroon_timeout"`
 	MaxMsgRecvSize  int    `toml:"max_msg_recv_size"`
+}
+
+type RoutingLog struct {
+	Path      string `toml:"path"`
+	MaxSizeMB int    `toml:"max_size_mb"`
 }
 
 type Logger struct {

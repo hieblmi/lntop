@@ -10,7 +10,6 @@ import (
 	"github.com/hieblmi/lntop/app"
 	"github.com/hieblmi/lntop/config"
 	"github.com/hieblmi/lntop/events"
-	"github.com/hieblmi/lntop/logging"
 	"github.com/hieblmi/lntop/pubsub"
 	"github.com/hieblmi/lntop/ui"
 )
@@ -47,36 +46,14 @@ func New(version string) *cli.App {
 }
 
 func run(c *cli.Context) error {
-	cfg, err := config.Load(c.String("config"))
-	if err != nil {
-		return err
-	}
-
-	app, err := app.New(cfg)
-	if err != nil {
-		return err
-	}
-
-	ctx := context.Background()
-
-	events := make(chan *events.Event)
-	ps := pubsub.New(app.Logger, app.Network)
-
-	go func() {
-		err := ui.Run(ctx, app, events)
-		if err != nil {
-			app.Logger.Debug("ui", logging.String("error", err.Error()))
-		}
-		ps.Stop()
-	}()
-
-	ps.Run(ctx, events)
-	close(events)
-
-	return nil
+	return runSubscriber(c, true)
 }
 
 func pubsubRun(c *cli.Context) error {
+	return runSubscriber(c, false)
+}
+
+func runSubscriber(c *cli.Context, interactive bool) error {
 	cfg, err := config.Load(c.String("config"))
 	if err != nil {
 		return err
@@ -87,16 +64,32 @@ func pubsubRun(c *cli.Context) error {
 		return err
 	}
 
-	events := make(chan *events.Event)
+	journal, err := pubsub.OpenRoutingLog(cfg.RoutingLog)
+	if err != nil {
+		return err
+	}
+	if journal != nil {
+		defer journal.Close()
+	}
+
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer cancel()
+	stream := make(chan *events.Event)
 	ps := pubsub.New(app.Logger, app.Network)
-	ps.Run(context.Background(), events)
-
-	sig := make(chan os.Signal, 1)
-	signal.Notify(sig, os.Interrupt)
+	ps.RoutingLog = journal
+	done := make(chan struct{})
 	go func() {
-		<-sig
-		ps.Stop()
+		defer close(done)
+		defer close(stream)
+		ps.Run(ctx, stream)
 	}()
-
-	return nil
+	if interactive {
+		err = ui.Run(ctx, app, stream)
+		cancel()
+	} else {
+		for range stream {
+		}
+	}
+	<-done
+	return err
 }
