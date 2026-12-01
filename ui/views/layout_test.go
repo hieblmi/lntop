@@ -385,3 +385,21 @@ func TestChannelsRenderSlidesVisibleColumnsWithColumnCursor(t *testing.T) {
 		t.Fatalf("render should show far-right column header when cursor moves right")
 	}
 }
+
+func TestPendingHTLCForwardingPeer(t *testing.T) {
+	channels := uimodels.NewChannels()
+	channels.Add(&netmodels.Channel{ChannelPoint: "source", PendingHTLC: []*netmodels.HTLC{
+		{Incoming: true, ForwardingChannel: 42}, {ForwardingChannel: 77}, {},
+	}})
+	channels.Add(&netmodels.Channel{ID: 42, ChannelPoint: "next", Node: &netmodels.Node{Alias: "next hop"}})
+	channels.SetCurrent(0)
+	got := stripAnsi(strings.Join(NewChannel(channels).buildContent(), "\n"))
+	for _, want := range []string{"To peer: next hop (42)", "From peer: 77"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in %s", want, got)
+		}
+	}
+	if strings.Count(got, "peer:") != 2 {
+		t.Fatal("unexpected forwarding peer for local HTLC")
+	}
+}

@@ -136,10 +136,11 @@ func channelProtoToChannel(c *lnrpc.Channel) *models.Channel {
 
 func htlcProtoToHTLC(h *lnrpc.HTLC) *models.HTLC {
 	return &models.HTLC{
-		Incoming:         h.GetIncoming(),
-		Amount:           h.GetAmount(),
-		Hashlock:         h.GetHashLock(),
-		ExpirationHeight: h.GetExpirationHeight(),
+		Incoming:          h.GetIncoming(),
+		Amount:            h.GetAmount(),
+		Hashlock:          h.GetHashLock(),
+		ForwardingChannel: h.GetForwardingChannel(),
+		ExpirationHeight:  h.GetExpirationHeight(),
 	}
 }
 

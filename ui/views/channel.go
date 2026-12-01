@@ -144,6 +144,17 @@ func (c *Channel) buildContent() []string {
 			add("%s %t", detailLabelStyle.Render("   Incoming:"), htlc.Incoming)
 			add("%s %s", detailLabelStyle.Render("     Amount:"), formatAmount(htlc.Amount))
 			add("%s %d", detailLabelStyle.Render(" Expiration:"), htlc.ExpirationHeight)
+			if id := htlc.ForwardingChannel; id != 0 {
+				label := "From peer:"
+				if htlc.Incoming {
+					label = "To peer:"
+				}
+				peer := fmt.Sprintf("%d", id)
+				if alias := routingAlias(c.channels, id); alias != "" {
+					peer = fmt.Sprintf("%s (%d)", alias, id)
+				}
+				add("%s %s", detailLabelStyle.Render(label), peer)
+			}
 			add("")
 		}
 	}
