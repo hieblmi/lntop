@@ -30,3 +30,24 @@ func TestRoutingLogUpsertMaintainsSort(t *testing.T) {
 		t.Fatalf("first routing event channel = %d, want 3", got)
 	}
 }
+
+func TestRoutingLogEvictsOldestWhenSorted(t *testing.T) {
+	log := &RoutingLog{}
+	event := func(i int) *netmodels.RoutingEvent {
+		return &netmodels.RoutingEvent{IncomingHtlcId: uint64(i), LastUpdate: time.Unix(int64(i), 0)}
+	}
+	for i := range MaxRoutingEvents {
+		log.Upsert(event(i + 1))
+	}
+	log.Sort(func(a, b *netmodels.RoutingEvent) bool { return a.LastUpdate.After(b.LastUpdate) })
+	log.Upsert(event(MaxRoutingEvents + 1))
+	log.Upsert(event(0)) // A delayed event outside the retention window.
+	if log.Len() != MaxRoutingEvents {
+		t.Fatalf("retained %d events", log.Len())
+	}
+	for i, entry := range log.Log {
+		if want := uint64(MaxRoutingEvents + 1 - i); entry.IncomingHtlcId != want {
+			t.Fatalf("row %d: got %d, want %d", i, entry.IncomingHtlcId, want)
+		}
+	}
+}
