@@ -2,6 +2,7 @@ package config
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"os/user"
 	"path/filepath"
@@ -111,6 +112,13 @@ func defaultConfigFile(dir string) (string, error) {
 	name := filepath.Join(dir, "config.toml")
 	if _, err := os.Stat(name); err == nil || !errors.Is(err, os.ErrNotExist) {
 		return name, err
+	}
+	if _, explicit := os.LookupEnv("MACAROON_PATH"); !explicit && os.Getenv("LNCLI_MACAROONPATH") == "" {
+		switch network := defaultNetwork(); network {
+		case "mainnet", "testnet", "testnet4", "regtest", "simnet", "signet":
+		default:
+			return "", fmt.Errorf("unknown LNCLI_NETWORK %q", network)
+		}
 	}
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return "", err

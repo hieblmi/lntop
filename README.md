@@ -138,7 +138,9 @@ created. They do not override an existing `~/.lntop/config.toml`.
 | --- | --- |
 | `LND_ADDRESS` | `network.address` |
 | `CERT_PATH` | `network.cert` |
-| `MACAROON_PATH` | `network.macaroon` |
+| `MACAROON_PATH` | Explicit `network.macaroon` path (highest precedence) |
+| `LNCLI_MACAROONPATH` | Path used when `MACAROON_PATH` is unset |
+| `LNCLI_NETWORK` | Network directory for the default `readonly.macaroon`. Defaults to `mainnet`. |
 
 Example:
 

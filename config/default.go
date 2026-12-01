@@ -1,6 +1,7 @@
 package config
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -204,6 +205,10 @@ func quoteConfigString(value string) string {
 	return strings.ReplaceAll(string(quoted), "\x7f", "\\u007f")
 }
 
+func defaultNetwork() string {
+	return cmp.Or(strings.ToLower(os.Getenv("LNCLI_NETWORK")), "mainnet")
+}
+
 func NewDefault() *Config {
 	usr, _ := user.Current()
 	lndAddress, present := os.LookupEnv("LND_ADDRESS")
@@ -216,7 +221,10 @@ func NewDefault() *Config {
 	}
 	macaroonPath, present := os.LookupEnv("MACAROON_PATH")
 	if !present {
-		macaroonPath = filepath.Join(usr.HomeDir, ".lnd/data/chain/bitcoin/mainnet/readonly.macaroon")
+		macaroonPath = os.Getenv("LNCLI_MACAROONPATH")
+		if macaroonPath == "" {
+			macaroonPath = filepath.Join(usr.HomeDir, ".lnd", "data", "chain", "bitcoin", defaultNetwork(), "readonly.macaroon")
+		}
 	}
 	return &Config{
 		Logger: Logger{
