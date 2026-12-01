@@ -1,10 +1,10 @@
 package config
 
 import (
-	"fmt"
+	"errors"
 	"os"
 	"os/user"
-	"path"
+	"path/filepath"
 
 	"github.com/BurntSushi/toml"
 )
@@ -78,11 +78,14 @@ func Load(path string) (*Config, error) {
 	c := &Config{}
 
 	if path == "" {
-		dir, err := getAppDir()
+		usr, err := user.Current()
 		if err != nil {
 			return nil, err
 		}
-		path = fmt.Sprintf("%s/config.toml", dir)
+		path, err = defaultConfigFile(filepath.Join(usr.HomeDir, ".lntop"))
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	err := loadFromPath(path, c)
@@ -102,27 +105,27 @@ func loadFromPath(path string, out interface{}) error {
 	return toml.Unmarshal(data, out)
 }
 
-// getappDir creates if not exists the app directory where the config file
-// as well as the log file will be stored. In case of failure the current dir
-// will be used.
-func getAppDir() (string, error) {
-	usr, _ := user.Current()
-	dir := path.Join(usr.HomeDir, ".lntop")
-	_, err := os.Stat(dir)
-	if err != nil {
-		if os.IsNotExist(err) {
-			err := os.Mkdir(dir, 0700)
-			if err != nil {
-				return "", err
-			}
-			err = os.WriteFile(dir+"/config.toml",
-				[]byte(DefaultFileContent()), 0644)
-			if err != nil {
-				return "", err
-			}
-		} else {
-			return "", err
-		}
+// defaultConfigFile publishes a complete initial config without replacing an
+// existing file, even when two instances start together.
+func defaultConfigFile(dir string) (string, error) {
+	name := filepath.Join(dir, "config.toml")
+	if _, err := os.Stat(name); err == nil || !errors.Is(err, os.ErrNotExist) {
+		return name, err
 	}
-	return dir, nil
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return "", err
+	}
+	tmp, err := os.CreateTemp(dir, ".config-*")
+	if err != nil {
+		return "", err
+	}
+	defer os.Remove(tmp.Name())
+	_, writeErr := tmp.WriteString(DefaultFileContent())
+	if err := errors.Join(writeErr, tmp.Close()); err != nil {
+		return "", err
+	}
+	if err := os.Link(tmp.Name(), name); err != nil && !errors.Is(err, os.ErrExist) {
+		return "", err
+	}
+	return name, nil
 }

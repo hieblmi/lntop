@@ -108,6 +108,8 @@ Then start it again:
 lntop
 ```
 
+If the default config is missing, running `lntop` recreates it in the current user's `~/.lntop` directory and preserves the log. On Umbrel, run this inside Lightning Shell as the user who will run lntop.
+
 Use a custom config file with:
 
 ```sh
