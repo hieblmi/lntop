@@ -1,7 +1,6 @@
 package views
 
 import (
-	"bytes"
 	"fmt"
 	"strings"
 
@@ -256,30 +255,32 @@ func gaugeTotal(balance int64, channels []*netmodels.Channel) string {
 	for i := range channels {
 		capacity += channels[i].Capacity
 	}
-	if capacity == 0 {
-		return fmt.Sprintf("[%20s]  0%%", "")
+	return liquidityGauge(balance, capacity, 20)
+}
+
+func liquidityGauge(local, capacity int64, width int) string {
+	filled, percent := 0, int64(0)
+	if capacity > 0 {
+		local = min(max(local, 0), capacity)
+		filled = int(local * int64(width) / capacity)
+		percent = local * 100 / capacity
 	}
-
-	pct := float64(balance) / float64(capacity)
-	filled := int(pct * 20)
-	var buffer bytes.Buffer
-
-	for i := 0; i < 20; i++ {
-		if i < filled {
-			// Gradient from green (low) through yellow to red (high local balance).
-			ratio := float64(i) / 20.0
-			if ratio < 0.5 {
-				buffer.WriteString(gaugeGreenStyle.Render("\u2588"))
-			} else if ratio < 0.75 {
-				buffer.WriteString(gaugeYellowStyle.Render("\u2588"))
-			} else {
-				buffer.WriteString(gaugeRedStyle.Render("\u2588"))
-			}
-		} else {
-			buffer.WriteString(gaugeEmptyStyle.Render("\u2591"))
+	var bar strings.Builder
+	bar.WriteByte('[')
+	for i := range width {
+		switch {
+		case i >= filled:
+			bar.WriteString(gaugeEmptyStyle.Render("▒"))
+		case 2*i < width:
+			bar.WriteString(gaugeGreenStyle.Render("█"))
+		case 4*i < 3*width:
+			bar.WriteString(gaugeYellowStyle.Render("█"))
+		default:
+			bar.WriteString(gaugeRedStyle.Render("█"))
 		}
 	}
-	return fmt.Sprintf("%s %2d%%", buffer.String(), balance*100/capacity)
+	fmt.Fprintf(&bar, "] %3d%%", percent)
+	return bar.String()
 }
 
 func NewSummary(info *models.Info,

@@ -403,3 +403,17 @@ func TestPendingHTLCForwardingPeer(t *testing.T) {
 		t.Fatal("unexpected forwarding peer for local HTLC")
 	}
 }
+
+func TestLiquidityGaugeEndpoints(t *testing.T) {
+	for _, tc := range []struct {
+		local, capacity int64
+		want            string
+	}{
+		{0, 0, "[▒▒▒▒]   0%"}, {2, 4, "[██▒▒]  50%"}, {4, 4, "[████] 100%"},
+	} {
+		got := stripAnsi(liquidityGauge(tc.local, tc.capacity, 4))
+		if got != tc.want {
+			t.Errorf("gauge(%d,%d) = %q, want %q", tc.local, tc.capacity, got, tc.want)
+		}
+	}
+}

@@ -132,7 +132,7 @@ var (
 			Foreground(lipgloss.Color("#ef4444"))
 
 	gaugeEmptyStyle = lipgloss.NewStyle().
-			Foreground(lipgloss.Color("#333333"))
+			Foreground(lipgloss.AdaptiveColor{Light: "#475569", Dark: "#94a3b8"})
 )
 
 // ansiRegex strips ANSI escape codes for selected-row rendering.
