@@ -161,6 +161,7 @@ lntop
 | `Home`, `g` | Jump to the first row |
 | `End`, `G` | Jump to the last row |
 | `PageUp`, `PageDown` | Move by one page |
+| `/` on Channels | Filter live by peer alias or pubkey. Enter keeps the filter and Esc clears it. |
 | `a` | Sort the active column ascending |
 | `d` | Sort the active column descending |
 | `Enter` | Open/close details for channels, transactions, and payments |

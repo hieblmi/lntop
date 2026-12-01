@@ -2,6 +2,7 @@ package views
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -30,6 +31,8 @@ type channelsColumn struct {
 }
 
 type Channels struct {
+	Filter         string
+	EditingFilter  bool
 	cfg            *config.View
 	columns        []channelsColumn
 	channels       *models.Channels
@@ -51,7 +54,7 @@ type Channels struct {
 func (c *Channels) Name() string { return CHANNELS }
 
 func (c *Channels) CursorDown() {
-	if c.Cursor < c.channels.Len()-1 {
+	if c.Cursor < len(c.visibleChannels())-1 {
 		c.Cursor++
 	}
 }
@@ -77,13 +80,13 @@ func (c *Channels) ColumnLeft() {
 func (c *Channels) Home() { c.Cursor = 0 }
 
 func (c *Channels) End() {
-	if n := c.channels.Len(); n > 0 {
+	if n := len(c.visibleChannels()); n > 0 {
 		c.Cursor = n - 1
 	}
 }
 
 func (c *Channels) PageDown(pageSize int) {
-	n := c.channels.Len()
+	n := len(c.visibleChannels())
 	c.Cursor += pageSize
 	if c.Cursor >= n {
 		c.Cursor = n - 1
@@ -100,7 +103,39 @@ func (c *Channels) PageUp(pageSize int) {
 	}
 }
 
-func (c *Channels) Index() int { return c.Cursor }
+func (c *Channels) visibleChannels() []*netmodels.Channel {
+	all := c.channels.List()
+	if c.Filter == "" {
+		return all
+	}
+	query := strings.ToLower(c.Filter)
+	var rows []*netmodels.Channel
+	for _, ch := range all {
+		peer := ch.Node
+		if strings.Contains(strings.ToLower(ch.RemotePubKey), query) ||
+			(peer != nil && (strings.Contains(strings.ToLower(peer.Alias), query) ||
+				strings.Contains(strings.ToLower(peer.ForcedAlias), query))) {
+			rows = append(rows, ch)
+		}
+	}
+	return rows
+}
+
+func (c *Channels) Index() int {
+	if c.Filter == "" {
+		return c.Cursor
+	}
+	rows := c.visibleChannels()
+	if c.Cursor < 0 || c.Cursor >= len(rows) {
+		return -1
+	}
+	return slices.Index(c.channels.List(), rows[c.Cursor])
+}
+
+func (c *Channels) SetFilter(query string) {
+	c.Filter = query
+	c.Cursor, c.Offset = 0, 0
+}
 
 func (c *Channels) SetPulseFrame(frame int) {
 	if frame != c.lastPulseFrame {
@@ -166,8 +201,8 @@ func (c *Channels) Render(width, height int) string {
 
 	// Data rows.
 	dataHeight := height - 2 // header + footer
-	items := c.channels.List()
-	c.syncAlertTransitions(items)
+	items := c.visibleChannels()
+	c.syncAlertTransitions(c.channels.List())
 
 	if c.Cursor >= len(items) {
 		c.Cursor = len(items) - 1
@@ -215,7 +250,15 @@ func (c *Channels) Render(width, height int) string {
 	}
 
 	// Footer.
-	b.WriteString(renderFooter(width, "F2", "Menu", "Enter", "Channel", "F9", "Settings", "F10", "Quit"))
+	if c.EditingFilter || c.Filter != "" {
+		hint := "Esc clear"
+		if c.EditingFilter {
+			hint = "Enter apply · Esc clear"
+		}
+		b.WriteString(safeTruncRow(fmt.Sprintf("Alias filter: %s  (%d matches)  %s", c.Filter, len(items), hint), width))
+		return b.String()
+	}
+	b.WriteString(renderFooter(width, "F2", "Menu", "/", "Filter", "Enter", "Channel", "F9", "Settings", "F10", "Quit"))
 	return b.String()
 }
 

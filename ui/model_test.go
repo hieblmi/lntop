@@ -714,3 +714,24 @@ func TestPeerLookupFeedbackInDetail(t *testing.T) {
 		t.Fatal("menu hidden behind detail view")
 	}
 }
+
+func TestChannelFilterSelectsUnderlyingPeer(t *testing.T) {
+	logger, _ := logging.NewNopLogger()
+	m := newModel(&app.App{Config: &config.Config{}, Logger: logger}, nil)
+	for _, alias := range []string{"First", "A long alias containing Québec"} {
+		m.models.Channels.Add(&netmodels.Channel{ChannelPoint: alias, Node: &netmodels.Node{Alias: alias}})
+	}
+	for _, query := range []string{"/", "q", "UÉ"} {
+		m.handleKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(query)})
+	}
+	m.handleKey(tea.KeyMsg{Type: tea.KeyEnter})
+	m.onEnter()
+	if current := m.models.Channels.Current(); current == nil || current.Node.Alias != "A long alias containing Québec" {
+		t.Fatalf("wrong filtered row: %+v", current)
+	}
+	m.inDetail = false
+	m.handleKey(tea.KeyMsg{Type: tea.KeyEsc})
+	if m.views.Channels.Index() != 0 || m.views.Channels.Filter != "" {
+		t.Fatal("filter was not cleared")
+	}
+}
