@@ -1,35 +1,29 @@
 ## Docker
 
-To run `lntop` from a docker container:
+Run these commands from the `docker/` directory of the checkout:
 
 ```sh
-# you should first review ./lntop/home/initial-config-template.toml
-# note that paths are relevant to situation inside docker and we run under root
-# so $HOME directory is /root
-
-# build the container
-./build.sh 
-
-# if you have an existing .lntop directory on host machine, you can export it:
-# export LNTOP_HOME=~/.lntop
-
-# if you have local lnd node on host machine, point LND_HOME to your actual lnd directory:
-export LND_HOME=~/.lnd
-
-# or alternatively if you have remote lnd node, specify paths to auth files explicitly:
-# export TLS_CERT_FILE=/path/to/tls.cert
-# export MACAROON_FILE=/path/to/readonly.macaroon
-# export LND_GRPC_HOST=//<remoteip>:10009
-
-# look into _settings.sh for more details on container configuration
-
-# run lntop from the container
+./build.sh
 ./lntop.sh
-
-# lntop data will be mapped to host folder at ./_volumes/lntop-data
-# note that you can review/tweak ./_volumes/lntop-data/config-template.toml after first run
-# the ./_volumes/lntop-data/config.toml is the effective (generated) config used by lntop run
 ```
+
+The wrapper uses credentials in `~/.lnd` by default. To launch the container as
+`lntop` from any directory, add an alias with the absolute path to the wrapper
+to your `~/.bashrc` or `~/.zshrc`. Replace the example path with your checkout:
+
+```sh
+alias lntop='/absolute/path/to/lntop/docker/lntop.sh'
+```
+
+For a nonstandard LND data directory, add `export LND_HOME=/path/to/lnd` to
+the same shell startup file. For a remote node, set `TLS_CERT_FILE`,
+`MACAROON_FILE` and `LND_GRPC_HOST` there. Open a new shell to use the alias.
+
+On first launch the wrapper's data volume gets a host-editable template at
+`docker/_volumes/lntop-data/config-template.toml`. Edit that file to persist
+settings. Every launch expands environment references such as `$LND_GRPC_HOST`
+in the saved template and writes `config.toml` next to it.
+Set `LNTOP_HOME` to use a different data directory.
 
 To see `lntop` logs, you can tail them in another terminal session via:
 ```sh

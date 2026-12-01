@@ -17,7 +17,7 @@ RUN go install ./...
 FROM golang:1.25-alpine as final
 
 RUN apk add --no-cache \
-    bash fish \
+    bash fish gettext-envsubst \
     ca-certificates \
     tini
 
@@ -25,11 +25,11 @@ ENTRYPOINT ["/sbin/tini", "--"]
 
 ENV PATH $PATH:/root
 
-ARG LNTOP_CONF_PATH
+ARG LNTOP_CONF_PATH=.
 
 # copy the binaries and entrypoint from the builder image.
 COPY --from=builder /go/bin/lntop /bin/
 
 WORKDIR /root
 
-COPY "$LNTOP_CONF_PATH/home" .
+COPY "$LNTOP_CONF_PATH/home" ./

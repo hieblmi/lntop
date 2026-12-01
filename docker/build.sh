@@ -13,7 +13,7 @@ rsync -a \
   --exclude='docker/' \
   --exclude='README.md' \
   --exclude='LICENSE' \
-  "$LNTOP_SRC_DIR" \
+  "$LNTOP_SRC_DIR/" \
   lntop/_src
 
 cd lntop
