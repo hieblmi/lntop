@@ -127,14 +127,19 @@ func (b *Backend) GetInvoice(ctx context.Context, hash string) (*models.Invoice,
 	return &invoice, nil
 }
 
-func (b *Backend) ListInvoices(ctx context.Context) ([]*models.Invoice, error) {
+func (b *Backend) ListInvoicePage(ctx context.Context, offset uint64) ([]*models.Invoice, uint64, error) {
+	b.RLock()
+	defer b.RUnlock()
 	// Return current map values; in mock we don't simulate history beyond created
 	result := make([]*models.Invoice, 0, len(b.invoices))
 	for _, inv := range b.invoices {
+		if offset != 0 && inv.Index >= offset {
+			continue
+		}
 		invCopy := inv
 		result = append(result, &invCopy)
 	}
-	return result, nil
+	return result, 0, nil
 }
 
 func (b *Backend) ListPayments(ctx context.Context) ([]*models.Payment, error) {

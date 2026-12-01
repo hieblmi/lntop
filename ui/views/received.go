@@ -136,6 +136,10 @@ func (c *Received) Render(width, height int) string {
 		b.WriteString("\n")
 	}
 
+	if status := c.received.Status; status != "" {
+		b.WriteString(safeTruncRow(status, width))
+		return b.String()
+	}
 	b.WriteString(renderFooter(width,
 		"F2", "Menu", "F9", "Settings", "F10", "Quit",
 		fmt.Sprintf("  Invoices: %d", c.received.Len())))

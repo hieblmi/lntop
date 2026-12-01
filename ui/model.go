@@ -49,6 +49,7 @@ type model struct {
 	settingsErr              string
 	channelsLoading          bool
 	receivedLoading          bool
+	receivedOffset           uint64
 	paymentsLoading          bool
 	currentNodeLoading       bool
 	loopInfoLoading          bool
@@ -70,7 +71,6 @@ var startupTaskLabels = []struct {
 	{"channels_balance", "Channel balances"},
 	{"transactions", "Transactions"},
 	{"forwarding", "Forwarding history"},
-	{"received", "Received invoices"},
 	{"payments", "Payments"},
 	{"channels", "Channels"},
 }
@@ -120,7 +120,6 @@ func (m *model) Init() tea.Cmd {
 		m.loadChannelsBalanceCmd(),
 		m.loadTransactionsCmd(),
 		m.loadForwardingHistoryCmd(),
-		m.loadReceivedCmd(),
 		m.loadPaymentsCmd(),
 		m.loadChannelsCmd(),
 	}
@@ -168,7 +167,6 @@ func (m *model) loadInitialData(ctx context.Context) {
 		m.models.RefreshChannelsBalance,
 		m.models.RefreshTransactions,
 		m.models.RefreshForwardingHistory,
-		m.models.RefreshReceivedFromNetwork,
 		m.models.RefreshPaymentsFromNetwork,
 		m.models.RefreshChannels,
 	}
@@ -217,6 +215,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.startupActive = false
 			m.startupFinishing = false
 			m.startupWaiting = ""
+			return m, m.loadReceivedCmd()
 		}
 		return m, nil
 
@@ -297,14 +296,21 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case receivedLoadedMsg:
 		m.receivedLoading = false
-		if msg.err != nil {
-			m.startupWaiting = "Retrying Received invoices"
-			m.logger.Error("refresh received failed", logging.Error(msg.err))
-			return m, startupRetryCmd("received")
+		rec := m.models.Received
+		if msg.startDate != rec.StartDateUnix || msg.offset != m.receivedOffset {
+			return m, m.loadReceivedCmd()
 		}
-		m.models.ApplyReceived(msg.invoices)
-		m.finishStartupTask("received")
-		return m, m.completeStartupCmdIfReady()
+		if msg.err != nil {
+			rec.Status = "Invoice history: " + msg.err.Error() + " (r to retry)"
+			return m, nil
+		}
+		rec.AddPage(msg.invoices)
+		m.receivedOffset = msg.next
+		if msg.next != 0 {
+			return m, m.loadReceivedCmd()
+		}
+		rec.Status = ""
+		return m, nil
 
 	case paymentsLoadedMsg:
 		m.paymentsLoading = false
@@ -633,6 +639,10 @@ func (m *model) handleDetailKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 func (m *model) handleTableKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	pageSize := m.mainHeight() - 2
+
+	if m.activeView == views.RECEIVED && msg.String() == "r" {
+		return m, m.loadReceivedCmd()
+	}
 
 	// LOOP-only keys (tab strip + numeric tab selectors) come first so they
 	// don't get swallowed by generic cursor/sort handling below.
@@ -1108,7 +1118,8 @@ func (m *model) loadReceivedCmd() tea.Cmd {
 		return nil
 	}
 	m.receivedLoading = true
-	return loadReceivedCmd(m.app.Network)
+	m.models.Received.Status = "Loading invoice history…"
+	return loadReceivedCmd(m.app.Network, m.receivedOffset, m.models.Received.StartDateUnix)
 }
 
 func (m *model) loadPaymentsCmd() tea.Cmd {
@@ -1219,7 +1230,6 @@ func (m *model) hasStartupLoadsInFlight() bool {
 		m.transactionsLoading ||
 		m.forwardingHistLoading ||
 		m.channelsLoading ||
-		m.receivedLoading ||
 		m.paymentsLoading ||
 		m.loopInfoLoading ||
 		m.loopSwapsLoading ||
@@ -1245,8 +1255,6 @@ func (m *model) startupRetryTaskCmd(task string) tea.Cmd {
 		return m.loadTransactionsCmd()
 	case "forwarding":
 		return m.loadForwardingHistoryCmd()
-	case "received":
-		return m.loadReceivedCmd()
 	case "payments":
 		return m.loadPaymentsCmd()
 	case "channels":
@@ -1491,7 +1499,8 @@ func (m *model) applySettingsEdit() tea.Cmd {
 		cmds = append(cmds, m.loadForwardingHistoryCmd(), m.ensurePulseTick())
 	}
 	if nextReceivedStart != m.models.Received.StartDateUnix {
-		m.models.Received.StartDateUnix = nextReceivedStart
+		m.models.Received.Reset(nextReceivedStart)
+		m.receivedOffset = 0
 		cmds = append(cmds, m.loadReceivedCmd())
 	}
 

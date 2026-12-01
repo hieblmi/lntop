@@ -268,6 +268,8 @@ forwarding events with peer aliases.
 
 ### Received
 
+Invoice history loads newest pages first after startup. Results appear as pages arrive. Press `r` in Received to retry a failed page.
+
 The received view lists settled invoices and keysend receives. It shows the
 receive type, settle/creation time, amount, memo, and payment hash.
 
