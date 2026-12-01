@@ -9,9 +9,9 @@ import (
 	"github.com/hieblmi/lntop/events"
 )
 
-func Run(_ context.Context, app *app.App, sub chan *events.Event) error {
+func Run(ctx context.Context, app *app.App, sub chan *events.Event) error {
 	m := newModel(app, sub)
-	p := tea.NewProgram(m, tea.WithAltScreen())
+	p := tea.NewProgram(m, tea.WithAltScreen(), tea.WithContext(ctx))
 	_, err := p.Run()
 	return err
 }

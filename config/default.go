@@ -18,6 +18,11 @@ func DefaultFileContent() string {
 type = %[1]s
 dest = %[2]s
 
+# Optional persistent routing event log (JSON Lines).
+# [routing_log]
+# path = "/path/to/routing.jsonl"
+# max_size_mb = 1
+
 [network]
 name = %[3]s
 type = %[4]s

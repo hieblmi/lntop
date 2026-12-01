@@ -12,10 +12,11 @@ import (
 )
 
 type PubSub struct {
-	stop    chan struct{}
-	logger  logging.Logger
-	network *network.Network
-	wg      *sync.WaitGroup
+	RoutingLog *RoutingLog
+	stop       chan struct{}
+	logger     logging.Logger
+	network    *network.Network
+	wg         *sync.WaitGroup
 }
 
 func New(logger logging.Logger, network *network.Network) *PubSub {
@@ -24,6 +25,20 @@ func New(logger logging.Logger, network *network.Network) *PubSub {
 		network: network,
 		wg:      &sync.WaitGroup{},
 		stop:    make(chan struct{}),
+	}
+}
+
+func (p *PubSub) publishRouting(ctx context.Context, sub chan *events.Event, event *models.RoutingEvent) bool {
+	if p.RoutingLog != nil {
+		if err := p.RoutingLog.Write(event); err != nil {
+			p.logger.Error("write routing log", logging.Error(err))
+		}
+	}
+	select {
+	case sub <- events.NewWithData(events.RoutingEventUpdated, event):
+		return true
+	case <-ctx.Done():
+		return false
 	}
 }
 
@@ -41,9 +56,7 @@ func (p *PubSub) invoices(ctx context.Context, sub chan *events.Event) {
 			)
 
 			for _, receive := range invoice.SettledReceives {
-				select {
-				case sub <- events.NewWithData(events.RoutingEventUpdated, receive):
-				case <-ctx.Done():
+				if !p.publishRouting(ctx, sub, receive) {
 					return
 				}
 			}
@@ -113,9 +126,7 @@ func (p *PubSub) routingUpdates(ctx context.Context, sub chan *events.Event) {
 			if hu == nil {
 				continue
 			}
-			select {
-			case sub <- events.NewWithData(events.RoutingEventUpdated, hu):
-			case <-ctx.Done():
+			if !p.publishRouting(ctx, sub, hu) {
 				return
 			}
 		}
@@ -264,7 +275,10 @@ func (p *PubSub) Run(ctx context.Context, sub chan *events.Event) {
 	}
 	p.ticker(ctx, sub, tickerFns...)
 
-	<-p.stop
+	select {
+	case <-ctx.Done():
+	case <-p.stop:
+	}
 	cancel()
 	p.wg.Wait()
 }
