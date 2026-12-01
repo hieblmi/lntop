@@ -202,6 +202,7 @@ func channelStateChanged(old, current *models.Channel) bool {
 
 		if oldHTLC.Incoming != currentHTLC.Incoming ||
 			oldHTLC.Amount != currentHTLC.Amount ||
+			oldHTLC.ForwardingChannel != currentHTLC.ForwardingChannel ||
 			oldHTLC.ExpirationHeight != currentHTLC.ExpirationHeight ||
 			!bytes.Equal(oldHTLC.Hashlock, currentHTLC.Hashlock) {
 			return true

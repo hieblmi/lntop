@@ -190,7 +190,7 @@ count, outgoing fees, incoming fees, and LND inbound fees.
 Press `Enter` on a channel to open details. The detail view shows channel
 state, capacity and balances, channel point, peer pubkey, peer alias, peer
 capacity and channel count, outgoing and incoming policies, disabled-policy
-state, and pending HTLCs. Press `c` or `C` to refresh the peer's disabled-policy counts. The detail header shows lookup progress and errors.
+state, and pending HTLCs. Forwarded HTLCs show the other peer and channel ID when LND supplies the forwarding channel. Press `c` or `C` to refresh the peer's disabled-policy counts. The detail header shows lookup progress and errors.
 
 Configure it with `[views.channels]`:
 

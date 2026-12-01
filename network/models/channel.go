@@ -80,7 +80,7 @@ func (m Channel) ShortAlias() (alias string, forced bool) {
 		alias = m.Node.ForcedAlias
 		forced = true
 	} else if m.Node == nil || m.Node.Alias == "" {
-		alias = m.RemotePubKey[:15]
+		alias = m.RemotePubKey
 	} else {
 		alias = strings.ReplaceAll(m.Node.Alias, "\ufe0f", "")
 	}
