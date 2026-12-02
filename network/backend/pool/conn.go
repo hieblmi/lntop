@@ -27,6 +27,7 @@ func (c *Conn) Close() error {
 	conn := Conn{
 		pool:       c.pool,
 		ClientConn: c.ClientConn,
+		usedAt:     time.Now(),
 	}
 	select {
 	case c.pool.conns <- conn:

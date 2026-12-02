@@ -364,7 +364,7 @@ func (l Backend) ListChannels(ctx context.Context, opt ...options.Channel) ([]*m
 
 	resp, err := clt.ListChannels(ctx, req)
 	if err != nil {
-		return nil, errors.WithStack(err)
+		return nil, errors.Wrap(err, "ListChannels")
 	}
 
 	channels := listChannelsProtoToChannels(resp)
@@ -373,7 +373,7 @@ func (l Backend) ListChannels(ctx context.Context, opt ...options.Channel) ([]*m
 		req := &lnrpc.PendingChannelsRequest{}
 		resp, err := clt.PendingChannels(ctx, req)
 		if err != nil {
-			return nil, errors.WithStack(err)
+			return nil, errors.Wrap(err, "PendingChannels")
 		}
 
 		channels = append(channels, pendingChannelsProtoToChannels(resp)...)
