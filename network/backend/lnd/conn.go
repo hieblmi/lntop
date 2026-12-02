@@ -1,6 +1,7 @@
 package lnd
 
 import (
+	"context"
 	"crypto/tls"
 	"os"
 	"strings"
@@ -15,6 +16,23 @@ import (
 	"github.com/hieblmi/lntop/config"
 )
 
+// A pooled connection can outlive the timeout on an individual RPC's macaroon.
+type rpcMacaroon struct {
+	base    *macaroon.Macaroon
+	timeout int64
+}
+
+func (rpcMacaroon) RequireTransportSecurity() bool { return true }
+
+func (m rpcMacaroon) GetRequestMetadata(ctx context.Context, uri ...string) (map[string]string, error) {
+	mac, err := macaroons.AddConstraints(m.base, macaroons.TimeoutConstraint(m.timeout))
+	if err != nil {
+		return nil, err
+	}
+	cred := macaroons.MacaroonCredential{Macaroon: mac}
+	return cred.GetRequestMetadata(ctx, uri...)
+}
+
 func newClientConn(c *config.Network) (*grpc.ClientConn, error) {
 	macaroonBytes, err := os.ReadFile(c.Macaroon)
 	if err != nil {
@@ -27,12 +45,7 @@ func newClientConn(c *config.Network) (*grpc.ClientConn, error) {
 		return nil, errors.WithStack(err)
 	}
 
-	macConstraints := []macaroons.Constraint{
-		macaroons.TimeoutConstraint(c.MacaroonTimeOut),
-		macaroons.IPLockConstraint(c.MacaroonIP),
-	}
-
-	constrainedMac, err := macaroons.AddConstraints(mac, macConstraints...)
+	constrainedMac, err := macaroons.AddConstraints(mac, macaroons.IPLockConstraint(c.MacaroonIP))
 	if err != nil {
 		return nil, errors.WithStack(err)
 	}
@@ -47,14 +60,9 @@ func newClientConn(c *config.Network) (*grpc.ClientConn, error) {
 		cred = credentials.NewTLS(&tls.Config{})
 	}
 
-	macaroon, err := macaroons.NewMacaroonCredential(constrainedMac)
-	if err != nil {
-		return nil, err
-	}
-
 	opts := []grpc.DialOption{
 		grpc.WithTransportCredentials(cred),
-		grpc.WithPerRPCCredentials(macaroon),
+		grpc.WithPerRPCCredentials(rpcMacaroon{base: constrainedMac, timeout: c.MacaroonTimeOut}),
 		grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(c.MaxMsgRecvSize)),
 	}
 

@@ -287,7 +287,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case channelsLoadedMsg:
 		m.channelsLoading = false
 		if msg.err != nil {
-			m.startupWaiting = "Retrying Channels"
+			m.startupWaiting = "Retrying Channels: " + msg.err.Error()
 			m.logger.Error("refresh channels failed", logging.Error(msg.err))
 			return m, startupRetryCmd("channels")
 		}

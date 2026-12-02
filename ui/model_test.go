@@ -670,9 +670,21 @@ func (b unavailableChannelPolicy) GetChannelInfo(context.Context, *netmodels.Cha
 func TestChannelListSurvivesUnavailablePolicy(t *testing.T) {
 	logger, _ := logging.NewNopLogger()
 	net := &network.Network{Backend: unavailableChannelPolicy{mock.New(&config.Network{})}}
-	msg := loadChannelsCmd(net, logger, 100, nil)().(channelsLoadedMsg)
-	if msg.err != nil || len(msg.channels) != 1 || msg.channels[0].ChannelPoint != "funding:0" {
-		t.Fatalf("channel snapshot lost on enrichment error: %+v", msg)
+	m := newModel(&app.App{Config: &config.Config{}, Logger: logger, Network: net}, nil)
+	m.startupActive = true
+	m.startupTasks = map[string]bool{"channels": true}
+	_, retry := m.Update(channelsLoadedMsg{err: errors.New("ListChannels unavailable")})
+	if retry == nil || !strings.Contains(m.startupWaiting, "ListChannels unavailable") {
+		t.Fatal("startup did not report the failed request and schedule a retry")
+	}
+	_, load := m.Update(retry())
+	_, finish := m.Update(load())
+	if finish == nil || m.models.Channels.GetByChanPoint("funding:0") == nil {
+		t.Fatal("channel snapshot lost on enrichment error")
+	}
+	m.Update(finish())
+	if m.startupActive {
+		t.Fatal("optional channel policy blocked the dashboard")
 	}
 }
 
